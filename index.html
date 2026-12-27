@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prato Ar — Cardápio Digital em Realidade Aumentada para Restaurantes</title>
+  <meta name="description" content="Transforme o cardápio do seu restaurante em Realidade Aumentada. Seu cliente lê o QR Code na mesa e vê os pratos em 3D em tamanho real direto no navegador, sem baixar app." />
+  <link rel="icon" type="image/svg+xml" href="/logo-pratoar-pixel-quadrado.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --yellow: #FBD71F;
+      --yellow-dark: #E3BE08;
+      --ink: #0C0C0E;
+      --ink-soft: #26262B;
+      --muted: #52525B;
+      --paper: #FAF8F2;
+      --white: #FFFFFF;
+      --border: #E5E1D6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Navigation */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(250, 248, 242, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 2px solid var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #FFE042;
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--ink);
+    }
+
+    .btn-dark {
+      background: var(--ink);
+      color: var(--yellow);
+      box-shadow: 4px 4px 0px var(--yellow-dark);
+    }
+
+    .btn-dark:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--yellow-dark);
+    }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--ink);
+    }
+
+    .btn-outline:hover {
+      background: #F2EFE6;
+    }
+
+    .btn-sm {
+      padding: 9px 15px;
+      font-size: 13px;
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 64px 0 76px;
+      border-bottom: 2px solid var(--ink);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(251, 215, 31, 0.28) 0%, transparent 48%),
+        var(--paper);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 4.6vw, 54px);
+      line-height: 1.06;
+      margin-bottom: 18px;
+      color: var(--ink);
+    }
+
+    .hero h1 mark {
+      background: var(--yellow);
+      color: var(--ink);
+      padding: 0 6px;
+      border-radius: 6px;
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 520px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-proof {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .hero-proof span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive 3D Showcase Card */
+    .showcase-card {
+      background: var(--ink);
+      color: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 8px 8px 0px var(--yellow);
+    }
+
+    .showcase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid #26262B;
+      font-size: 12px;
+      color: #A1A1AA;
+    }
+
+    .showcase-top strong {
+      color: var(--yellow);
+    }
+
+    .showcase-viewer-wrap {
+      height: 330px;
+      background: radial-gradient(circle at center, #26262C 0%, #101013 100%);
+      position: relative;
+    }
+
+    .showcase-viewer-wrap model-viewer {
+      width: 100%;
+      height: 100%;
+    }
+
+    .showcase-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 14px;
+      background: #141418;
+      border-top: 1px solid #26262B;
+    }
+
+    .dish-tab {
+      background: #1E1E24;
+      color: #D4D4D8;
+      border: 1px solid #303038;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .dish-tab.active {
+      background: var(--yellow);
+      color: var(--ink);
+      border-color: var(--yellow);
+    }
+
+    .showcase-footer {
+      padding: 12px 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #141418;
+    }
+
+    .showcase-dish-meta {
+      font-size: 12.5px;
+      color: #A1A1AA;
+    }
+
+    .showcase-dish-meta strong {
+      display: block;
+      color: var(--white);
+      font-size: 14px;
+    }
+
+    /* Sections */
+    section.block {
+      padding: 76px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header {
+      max-width: 660px;
+      margin-bottom: 42px;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background: var(--yellow);
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(26px, 3.4vw, 38px);
+      line-height: 1.12;
+      margin-bottom: 12px;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    /* Benefits Grid */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 5px 5px 0px var(--ink);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--yellow);
+      border: 2px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    /* Steps Section */
+    .steps-section {
+      background: var(--ink);
+      color: var(--white);
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .steps-section .section-header p {
+      color: #A1A1AA;
+    }
+
+    .step-card {
+      background: #16161B;
+      border: 1px solid #2C2C35;
+      border-radius: 16px;
+      padding: 26px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 16px;
+    }
+
+    .step-card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+      color: var(--white);
+    }
+
+    .step-card p {
+      font-size: 14.5px;
+      color: #A1A1AA;
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      max-width: 860px;
+    }
+
+    .price-card {
+      background: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 6px 6px 0px var(--ink);
+    }
+
+    .price-card.featured {
+      background: var(--yellow);
+    }
+
+    .price-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+
+    .price-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1.05;
+      margin-bottom: 6px;
+    }
+
+    .price-period {
+      font-size: 14px;
+      color: var(--ink-soft);
+      margin-bottom: 20px;
+    }
+
+    .price-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 26px;
+      font-size: 14.5px;
+    }
+
+    .price-list li::before {
+      content: "✓ ";
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    /* Demo Banner */
+    .demo-banner {
+      background: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      box-shadow: 6px 6px 0px var(--yellow);
+    }
+
+    .demo-banner h3 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .demo-banner p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 560px;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .faq-item {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .faq-item h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .faq-item p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      background: var(--ink);
+      color: #A1A1AA;
+      padding: 42px 0;
+      font-size: 13.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer-brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      image-rendering: pixelated;
+    }
+
+    .footer-brand strong {
+      color: var(--white);
+      display: block;
+      font-size: 15px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: #D4D4D8;
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--yellow);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--yellow);
+      border: 2px solid var(--yellow);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 200;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .cards-3,
+      .pricing-grid,
+      .faq-list {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+      .hero {
+        padding: 40px 0 54px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand-link">
+        <img src="/logo-pratoar-pixel-quadrado.svg" alt="Logo Prato Ar" class="brand-logo" />
+        <span class="font-display">Prato Ar</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#beneficios">Benefícios</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <a href="#faq">Dúvidas</a>
+      </nav>
+      <a href="#planos" class="btn btn-primary btn-sm">Pedir teste grátis</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="pill-tag">Cardápio Digital em Realidade Aumentada</span>
+        <h1>Seu cliente come com os olhos. Mostre o <mark>prato real na mesa</mark> antes do pedido.</h1>
+        <p class="hero-sub">
+          Com o <strong>Prato Ar</strong>, seu cliente lê o QR Code na mesa, toca no nome do prato e projeta o prato em <strong>3D e tamanho real</strong> pela câmera do celular — direto no navegador, sem baixar aplicativo.
+        </p>
+        <div class="hero-ctas">
+          <a href="#planos" class="btn btn-primary">Pedir teste grátis (5 pratos)</a>
+          <a href="#como-funciona" class="btn btn-outline">Como funciona</a>
+        </div>
+        <div class="hero-proof">
+          <span>✓ Sem baixar aplicativo</span>
+          <span>✓ iPhone e Android</span>
+          <span>✓ Zero cadastro de cliente</span>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Showcase -->
+      <div class="showcase-card">
+        <div class="showcase-top">
+          <span><strong>EXEMPLO REAL</strong> • Arraste para girar em 3D</span>
+          <span>Escala real 1:1</span>
+        </div>
+        <div class="showcase-viewer-wrap">
+          <model-viewer
+            id="heroViewer"
+            src="/alas/models/azeitonas-kalamata.glb"
+            ios-src="/alas/models/azeitonas-kalamata.usdz"
+            alt="Azeitonas Kalamata em 3D"
+            ar
+            ar-modes="quick-look scene-viewer webxr"
+            ar-scale="auto"
+            camera-controls
+            auto-rotate
+            shadow-intensity="1.2"
+            exposure="1.15"
+            tone-mapping="aces"
+            environment-image="neutral"
+          ></model-viewer>
+        </div>
+        <div class="showcase-tabs" id="dishTabs">
+          <button type="button" class="dish-tab active" data-idx="0">Azeitonas</button>
+          <button type="button" class="dish-tab" data-idx="1">Tetralogia</button>
+          <button type="button" class="dish-tab" data-idx="2">Naxos</button>
+        </div>
+        <div class="showcase-footer">
+          <div class="showcase-dish-meta">
+            <strong id="heroDishName">Azeitonas Kalamata</strong>
+            <span id="heroDishSize">20,6 × 11,3 × 5,6 cm • Prato real em AR</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="heroArBtn">📷 Ver na mesa</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benefits -->
+  <section class="block" id="beneficios">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Por que usar no seu restaurante</span>
+        <h2>Cardápios só com texto fazem o cliente pedir sempre o mais barato.</h2>
+        <p>Quando o cliente vê o tamanho, o volume e a apresentação real do prato em cima da mesa, a decisão de compra muda na hora.</p>
+      </div>
+      <div class="cards-3">
+        <div class="card">
+          <div class="card-icon">📈</div>
+          <h3>Aumente o ticket médio</h3>
+          <p>Destaque sobremesas, drinks autorais e pratos carro-chefe. Ver o prato em tamanho real na mesa convence muito mais do que apenas ler a descrição.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📲</div>
+          <h3>Marketing espontâneo</h3>
+          <p>Clientes se impressionam com o prato em Realidade Aumentada, filmam a experiência na mesa e compartilham nos Stories marcando o seu restaurante.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Zero atrito na mesa</h3>
+          <p>Nada de baixar aplicativo, criar conta ou preencher dados. É só apontar a câmera para o QR Code, abrir no navegador e tocar no prato.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="block steps-section" id="como-funciona">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Como funciona</span>
+        <h2>Do seu cardápio atual para a mesa em 3D, sem trabalho técnico.</h2>
+        <p>Cada restaurante recebe um ambiente exclusivo na nuvem com suas cores, logo, pratos e QR Code pronto para imprimir.</p>
+      </div>
+      <div class="cards-3">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Você envia os pratos</h3>
+          <p>Pelo nosso questionário simples, você nos passa o nome, descrição, preço, as dimensões (largura e altura) e as fotos dos pratos.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Criamos o 3D e seu ambiente</h3>
+          <p>Transformamos os pratos em modelos 3D otimizados em escala real e montamos o cardápio online com a identidade visual do seu restaurante.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>QR Code pronto na mesa</h3>
+          <p>Você coloca o QR Code nas mesas. O cliente escaneia, lê o cardápio e projeta os pratos em Realidade Aumentada direto no iPhone ou Android.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="block" id="planos">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Planos simples</span>
+        <h2>Teste grátis na sua mesa antes de assinar.</h2>
+        <p>Sem fidelidade escondida e sem burocracia. Comece validando com 5 pratos do seu próprio restaurante.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <span class="price-label">Amostra sem compromisso</span>
+            <div class="price-value">Grátis</div>
+            <div class="price-period">Para testar no seu restaurante</div>
+            <ul class="price-list">
+              <li>Cardápio demo com até <strong>5 pratos em 3D/AR</strong></li>
+              <li>Link exclusivo + QR Code para testar no celular</li>
+              <li>Funciona no iPhone e Android sem baixar app</li>
+              <li>Você aprova a qualidade antes de pagar qualquer valor</li>
+            </ul>
+          </div>
+          <a href="#contato" class="btn btn-outline" id="btnTrial">Quero meu teste grátis</a>
+        </div>
+
+        <div class="price-card featured">
+          <div>
+            <span class="price-label">Plano Restaurante Completo</span>
+            <div class="price-value">R$ 500</div>
+            <div class="price-period">Acesso garantido por <strong>6 meses</strong></div>
+            <ul class="price-list">
+              <li>Ambiente exclusivo com o visual do seu restaurante</li>
+              <li>Cardápio digital completo + pratos em Realidade Aumentada</li>
+              <li>QR Code pronto para imprimir e colocar nas mesas</li>
+              <li><strong>3 dias de garantia</strong> após a entrega para ajustes livres</li>
+              <li>Alterações futuras sob demanda por pequena taxa de manutenção</li>
+            </ul>
+          </div>
+          <a href="#contato" class="btn btn-dark" id="btnPro">Começar pelo teste grátis</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Dúvidas frequentes</span>
+        <h2>Tudo o que os donos de restaurante perguntam.</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>O cliente precisa baixar algum aplicativo?</h3>
+          <p>Não. Tudo abre instantaneamente no navegador do celular (Safari no iPhone e Chrome no Android) assim que o cliente lê o QR Code da mesa.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Funciona em qualquer celular?</h3>
+          <p>Sim. iPhones e Androids modernos abrem a câmera em Realidade Aumentada nativamente. Em aparelhos mais antigos ou computadores, o prato abre em 3D interativo na tela.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Preciso colocar todos os pratos em 3D?</h3>
+          <p>Não precisa. O maior retorno vem dos seus 5 a 15 pratos carro-chefe, sobremesas e drinks — enquanto o restante do cardápio fica listado normalmente com nome, descrição e preço.</p>
+        </div>
+        <div class="faq-item">
+          <h3>O sistema coleta dados pessoais dos meus clientes?</h3>
+          <p>Não. O cardápio funciona como uma vitrine aberta sem login, sem cadastro e sem cookies invasivos. A câmera roda 100% localmente no celular do cliente (em conformidade com a LGPD).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact / CTA Footer -->
+  <footer id="contato">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/logo-pratoar-pixel-quadrado.svg" alt="Prato Ar" />
+        <div>
+          <strong>Prato Ar</strong>
+          <span>Cardápios digitais em Realidade Aumentada para restaurantes.</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#beneficios">Benefícios</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <a href="#faq">Dúvidas</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SHOWCASE_DISHES = [
+      {
+        name: 'Azeitonas Kalamata',
+        size: '20,6 × 11,3 × 5,6 cm • Escala real em AR',
+        glb: '/alas/models/azeitonas-kalamata.glb',
+        usdz: '/alas/models/azeitonas-kalamata.usdz'
+      },
+      {
+        name: 'Tetralogia de Pastas',
+        size: '32,8 × 25,2 × 6,5 cm • Escala real em AR',
+        glb: '/alas/models/tetralogia-de-pastas.glb',
+        usdz: '/alas/models/tetralogia-de-pastas.usdz'
+      },
+      {
+        name: 'Naxos — Mar e Terra',
+        size: '25,6 × 25,6 × 4,7 cm • Escala real em AR',
+        glb: '/alas/models/naxos-mar-e-terra.glb',
+        usdz: '/alas/models/naxos-mar-e-terra.usdz'
+      }
+    ];
+
+    let activeIdx = 0;
+    const heroViewer = document.getElementById('heroViewer');
+    const heroDishName = document.getElementById('heroDishName');
+    const heroDishSize = document.getElementById('heroDishSize');
+    const toastEl = document.getElementById('toast');
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    document.querySelectorAll('#dishTabs .dish-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeIdx = Number(btn.dataset.idx);
+        const d = SHOWCASE_DISHES[activeIdx];
+        document.querySelectorAll('#dishTabs .dish-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        heroViewer.setAttribute('src', d.glb);
+        heroViewer.setAttribute('ios-src', d.usdz);
+        heroViewer.setAttribute('alt', d.name + ' em 3D');
+        heroDishName.textContent = d.name;
+        heroDishSize.textContent = d.size;
+      });
+    });
+
+    function openIOSQuickLook(usdzPath) {
+      const absUrl = new URL(usdzPath, window.location.href).href;
+      const a = document.createElement('a');
+      a.setAttribute('rel', 'ar');
+      a.setAttribute('href', absUrl);
+      const img = document.createElement('img');
+      img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      img.alt = '';
+      a.appendChild(img);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1000);
+    }
+
+    document.getElementById('heroArBtn').addEventListener('click', () => {
+      const d = SHOWCASE_DISHES[activeIdx];
+      if (isIOS) {
+        openIOSQuickLook(d.usdz);
+      } else if (isAndroid) {
+        const fileUrl = encodeURIComponent(new URL(d.glb, window.location.href).href);
+        const title = encodeURIComponent(d.name);
+        const fallback = encodeURIComponent(window.location.href);
+        window.location.href = `intent://arvr.google.com/scene-viewer/1.0?file=${fileUrl}&mode=ar_preferred&title=${title}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallback};end;`;
+      } else {
+        showToast('Abra esta página no celular (iPhone ou Android) para projetar o prato na sua mesa!');
+      }
+    });
+
+    ['btnTrial', 'btnPro'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        e.preventDefault();
+        showToast('Configure seu número de WhatsApp no botão para receber pedidos direto no celular!');
+      });
+    });
+  </script>
+</body>
+</html>
