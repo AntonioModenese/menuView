@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MenuView Studio — Controle de Brilho 3D</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --bg: #111113;
+      --panel: #19191d;
+      --card: #222228;
+      --border: #2f2f38;
+      --ink: #f5f5f7;
+      --muted: #a1a1aa;
+      --accent: #fbd71f;
+      --accent-ink: #0c0c0e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 42%, #dcd6cc 0%, #b9b1a4 100%);
+      overflow: hidden;
+    }
+
+    .stage-topbar {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(17, 17, 19, 0.84);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .stage-controls {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      background: rgba(17, 17, 19, 0.84);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .pill-btn:hover { background: #26262c; }
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-header p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+
+    .control-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .control-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--accent);
+      background: rgba(251, 215, 31, 0.1);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #32323c;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0c0c0e;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .hint-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .mat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .sidebar-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      background: var(--panel);
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: #52525e; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0c0c0e;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 48vh 52vh;
+      }
+      .sidebar { height: auto; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="stage-topbar">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>MenuView Studio • Ajuste de Brilho 3D</span>
+      </div>
+      <div class="stage-controls">
+        <button class="pill-btn" id="btnRotate" type="button">Girar: OFF</button>
+        <button class="pill-btn" id="btnBg" type="button">Fundo: Claro</button>
+      </div>
+    </div>
+
+    <model-viewer
+      id="viewer"
+      src="/demo/models/magret-de-pato.glb?v=7"
+      camera-controls
+      camera-orbit="-18deg 46deg 34cm"
+      field-of-view="30deg"
+      exposure="1.00"
+      shadow-intensity="0.55"
+      environment-image="neutral"
+      interaction-prompt="none">
+    </model-viewer>
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>Personalizar Brilho e Luz</h1>
+      <p>Arraste os controles para ajustar o brilho geral ou cada parte do prato em tempo real.</p>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="section">
+        <div class="section-title">Prato 3D</div>
+        <select id="dishSelect"></select>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Presets Rápidos</div>
+        <div class="presets">
+          <button class="preset-btn" data-preset="ultraMatte" type="button">Fosco Total</button>
+          <button class="preset-btn active" data-preset="natural" type="button">Natural (Comida)</button>
+          <button class="preset-btn" data-preset="satin" type="button">Brilho Suave</button>
+          <button class="preset-btn" data-preset="glazed" type="button">Glaceado</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Controle Geral</div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-name">Brilho Geral do Prato</span>
+            <span class="control-val" id="globalGlossVal">35%</span>
+          </div>
+          <input id="globalGloss" type="range" min="0" max="100" value="35" />
+          <div class="hint-row"><span>0% (Fosco)</span><span>100% (Brilhante)</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-name">Intensidade da Luz (Exposição)</span>
+            <span class="control-val" id="exposureVal">0.95</span>
+          </div>
+          <input id="exposureSlider" type="range" min="0.40" max="1.60" step="0.05" value="0.95" />
+          <div class="hint-row"><span>Mais Escuro</span><span>Mais Claro</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span class="control-name">Sombra na Mesa</span>
+            <span class="control-val" id="shadowVal">0.85</span>
+          </div>
+          <input id="shadowSlider" type="range" min="0" max="1.5" step="0.05" value="0.85" />
+          <div class="hint-row"><span>Sem Sombra</span><span>Sombra Forte</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Brilho por Parte do Prato</div>
+        <div class="mat-list" id="matList">
+          <span style="font-size:12px;color:var(--muted);">Carregando materiais do modelo...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-secondary" id="btnReset" type="button">Resetar</button>
+      <button class="btn-primary" id="btnCopy" type="button">Copiar Configuração</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast">Configuração copiada!</div>
+
+  <script src="/demo/menu-data.js?v=4"></script>
+  <script>
+    const viewer = document.getElementById('viewer');
+    const dishSelect = document.getElementById('dishSelect');
+    const matList = document.getElementById('matList');
+    const globalGloss = document.getElementById('globalGloss');
+    const globalGlossVal = document.getElementById('globalGlossVal');
+    const exposureSlider = document.getElementById('exposureSlider');
+    const exposureVal = document.getElementById('exposureVal');
+    const shadowSlider = document.getElementById('shadowSlider');
+    const shadowVal = document.getElementById('shadowVal');
+    const btnRotate = document.getElementById('btnRotate');
+    const btnBg = document.getElementById('btnBg');
+    const btnReset = document.getElementById('btnReset');
+    const btnCopy = document.getElementById('btnCopy');
+    const stage = document.getElementById('stage');
+    const toast = document.getElementById('toast');
+
+    const FRIENDLY_NAMES = {
+      OakServingBoard: 'Tábua de Madeira',
+      BlackCastIron: 'Frigideira de Ferro',
+      OrangeReductionGlaze: 'Molho / Redução de Laranja',
+      CrispyDuckSkin: 'Pele Crocante do Pato',
+      MediumRareDuckSlices: 'Fatias Rosadas do Pato',
+      CitrusAndSpices: 'Laranja, Canela e Anis',
+      ArtisanalCeramicBowl: 'Prato de Cerâmica Artesanal',
+      CarreteiroRice: 'Arroz de Carreteiro Cremoso',
+      BraisedBeefPinhao: 'Carne Braseada e Pinhão',
+      CharredSweetCorn: 'Milho Tostado na Brasa',
+      ButiaMayoParsley: 'Maionese de Butiá e Salsinha',
+      EmeraldCeramicPlate: 'Prato Cerâmica Verde-Esmeralda',
+      RoastedOrangePonzu: 'Molho Ponzu de Laranjas Assadas',
+      BluefinTunaTataki: 'Atum Bluefin Selado',
+      CrispyPurpleSweetPotato: 'Crispy de Batata-Doce Roxa',
+      SesameChivesJalapeno: 'Gergelim, Cebolinha e Jalapeño',
+      WhitePorcelainPlate: 'Prato Porcelana Branca',
+      SparklingCreamSauce: 'Molho Cremoso de Espumante',
+      ArtisanalSpaghetti: 'Spaghetti Artesanal',
+      GrilledOctopusTentacle: 'Tentáculo de Polvo Grelhado',
+      SeafoodTomatoesSorrel: 'Camarão, Lula, Tomate e Azedinha'
+    };
+
+    const PRESETS = {
+      ultraMatte: { gloss: 8, exposure: 0.90 },
+      natural:    { gloss: 35, exposure: 0.95 },
+      satin:      { gloss: 58, exposure: 1.00 },
+      glazed:     { gloss: 82, exposure: 1.05 }
+    };
+
+    let originalRoughness = [];
+    let darkBg = false;
+
+    // Populate dish selector from menu-data.js (only items with 3D models)
+    const arDishes = [];
+    if (window.VERBENA_MENU && Array.isArray(window.VERBENA_MENU.categories)) {
+      for (const cat of window.VERBENA_MENU.categories) {
+        for (const item of cat.items) {
+          if (item.glb) arDishes.push(item);
+        }
+      }
+    }
+    if (!arDishes.length) {
+      arDishes.push({ name: 'Magret de Pato à Laranja e Especiarias', glb: '/demo/models/magret-de-pato.glb' });
+    }
+    arDishes.forEach((d, idx) => {
+      const opt = document.createElement('option');
+      opt.value = d.glb;
+      opt.textContent = d.name;
+      if (d.glb.includes('spaghetti-frutos-do-mar')) opt.selected = true;
+      dishSelect.appendChild(opt);
+    });
+    if (!dishSelect.value && arDishes.length) dishSelect.selectedIndex = 0;
+    viewer.src = dishSelect.value + '?v=' + Date.now();
+
+    dishSelect.addEventListener('change', () => {
+      viewer.src = dishSelect.value;
+    });
+
+    function glossToRoughness(glossPct) {
+      // 0% gloss -> roughness 1.00 (totally matte), 100% gloss -> roughness 0.08 (very glossy)
+      const g = Math.max(0, Math.min(100, Number(glossPct))) / 100;
+      return Number((1.0 - g * 0.92).toFixed(2));
+    }
+
+    function roughnessToGloss(r) {
+      return Math.round(Math.max(0, Math.min(100, ((1.0 - r) / 0.92) * 100)));
+    }
+
+    function renderMaterialControls() {
+      const materials = viewer.model ? viewer.model.materials : [];
+      originalRoughness = materials.map((m) => m.pbrMetallicRoughness.roughnessFactor);
+      matList.innerHTML = '';
+
+      materials.forEach((mat, i) => {
+        const rough = mat.pbrMetallicRoughness.roughnessFactor;
+        const gloss = roughnessToGloss(rough);
+        const label = FRIENDLY_NAMES[mat.name] || mat.name || `Material ${i + 1}`;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'control';
+        wrap.innerHTML = `
+          <div class="control-head">
+            <span class="control-name">${label}</span>
+            <span class="control-val" id="matVal_${i}">${gloss}% (r=${rough.toFixed(2)})</span>
+          </div>
+          <input id="matSlider_${i}" type="range" min="0" max="100" value="${gloss}" />
+        `;
+        matList.appendChild(wrap);
+
+        const slider = wrap.querySelector(`#matSlider_${i}`);
+        const valEl = wrap.querySelector(`#matVal_${i}`);
+        slider.addEventListener('input', () => {
+          const r = glossToRoughness(slider.value);
+          mat.pbrMetallicRoughness.setRoughnessFactor(r);
+          valEl.textContent = `${slider.value}% (r=${r.toFixed(2)})`;
+          clearPresetHighlight();
+        });
+      });
+    }
+
+    function applyGlobalGloss(glossPct) {
+      globalGloss.value = glossPct;
+      globalGlossVal.textContent = `${glossPct}%`;
+      const materials = viewer.model ? viewer.model.materials : [];
+      if (!materials.length) return;
+
+      // Scale relative to original roughness so matte items (wood/iron) stay slightly more matte than glaze
+      const targetBaseRough = glossToRoughness(glossPct);
+      materials.forEach((mat, i) => {
+        const orig = originalRoughness[i] ?? 0.5;
+        const offset = (orig - 0.58) * 0.45;
+        const r = Math.max(0.06, Math.min(1.0, Number((targetBaseRough + offset).toFixed(2))));
+        mat.pbrMetallicRoughness.setRoughnessFactor(r);
+        const slider = document.getElementById(`matSlider_${i}`);
+        const valEl = document.getElementById(`matVal_${i}`);
+        if (slider && valEl) {
+          const g = roughnessToGloss(r);
+          slider.value = g;
+          valEl.textContent = `${g}% (r=${r.toFixed(2)})`;
+        }
+      });
+    }
+
+    function clearPresetHighlight() {
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+    }
+
+    viewer.addEventListener('load', () => {
+      renderMaterialControls();
+    });
+
+    globalGloss.addEventListener('input', () => {
+      clearPresetHighlight();
+      applyGlobalGloss(globalGloss.value);
+    });
+
+    exposureSlider.addEventListener('input', () => {
+      const v = Number(exposureSlider.value);
+      viewer.exposure = v;
+      exposureVal.textContent = v.toFixed(2);
+      clearPresetHighlight();
+    });
+
+    shadowSlider.addEventListener('input', () => {
+      const v = Number(shadowSlider.value);
+      viewer.shadowIntensity = v;
+      shadowVal.textContent = v.toFixed(2);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        clearPresetHighlight();
+        btn.classList.add('active');
+        applyGlobalGloss(p.gloss);
+        exposureSlider.value = p.exposure;
+        viewer.exposure = p.exposure;
+        exposureVal.textContent = p.exposure.toFixed(2);
+      });
+    });
+
+    btnRotate.addEventListener('click', () => {
+      const active = viewer.hasAttribute('auto-rotate');
+      if (active) {
+        viewer.removeAttribute('auto-rotate');
+        btnRotate.textContent = 'Girar: OFF';
+        btnRotate.classList.remove('active');
+      } else {
+        viewer.setAttribute('auto-rotate', '');
+        btnRotate.textContent = 'Girar: ON';
+        btnRotate.classList.add('active');
+      }
+    });
+
+    btnBg.addEventListener('click', () => {
+      darkBg = !darkBg;
+      stage.style.background = darkBg
+        ? 'radial-gradient(circle at 50% 42%, #2b2b33 0%, #141418 100%)'
+        : 'radial-gradient(circle at 50% 42%, #dcd6cc 0%, #b9b1a4 100%)';
+      btnBg.textContent = darkBg ? 'Fundo: Escuro' : 'Fundo: Claro';
+    });
+
+    btnReset.addEventListener('click', () => {
+      const materials = viewer.model ? viewer.model.materials : [];
+      materials.forEach((mat, i) => {
+        const orig = originalRoughness[i] ?? 0.55;
+        mat.pbrMetallicRoughness.setRoughnessFactor(orig);
+        const slider = document.getElementById(`matSlider_${i}`);
+        const valEl = document.getElementById(`matVal_${i}`);
+        if (slider && valEl) {
+          const g = roughnessToGloss(orig);
+          slider.value = g;
+          valEl.textContent = `${g}% (r=${orig.toFixed(2)})`;
+        }
+      });
+      globalGloss.value = 35;
+      globalGlossVal.textContent = '35%';
+      exposureSlider.value = 0.95;
+      exposureVal.textContent = '0.95';
+      viewer.exposure = 0.95;
+      shadowSlider.value = 0.85;
+      shadowVal.textContent = '0.85';
+      viewer.shadowIntensity = 0.85;
+      clearPresetHighlight();
+      document.querySelector('[data-preset="natural"]').classList.add('active');
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    btnCopy.addEventListener('click', async () => {
+      const materials = viewer.model ? viewer.model.materials : [];
+      const lines = [
+        `Prato: ${dishSelect.options[dishSelect.selectedIndex].text}`,
+        `Exposição: ${Number(exposureSlider.value).toFixed(2)} | Sombra: ${Number(shadowSlider.value).toFixed(2)}`,
+        ...materials.map((m) => `- ${m.name}: roughness=${m.pbrMetallicRoughness.roughnessFactor.toFixed(2)}`)
+      ];
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Configuração copiada! Pode colar no chat.');
+      } catch {
+        prompt('Copie a configuração abaixo:', text);
+      }
+    });
+  </script>
+</body>
+</html>

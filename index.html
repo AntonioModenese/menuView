@@ -650,6 +650,7 @@
       <nav class="nav-links">
         <a href="#beneficios">Benefícios</a>
         <a href="#como-funciona">Como funciona</a>
+        <a href="#cardapio-exemplo">Cardápio exemplo</a>
         <a href="#planos">Planos</a>
         <a href="#faq">Dúvidas</a>
       </nav>
@@ -686,29 +687,29 @@
         <div class="showcase-viewer-wrap">
           <model-viewer
             id="heroViewer"
-            src="/alas/models/azeitonas-kalamata.glb"
-            ios-src="/alas/models/azeitonas-kalamata.usdz"
-            alt="Azeitonas Kalamata em 3D"
+            src="/demo/models/magret-de-pato.glb"
+            ios-src="/demo/models/magret-de-pato.usdz"
+            alt="Magret de Pato à Laranja e Especiarias em 3D"
             ar
             ar-modes="quick-look scene-viewer webxr"
             ar-scale="auto"
             camera-controls
             auto-rotate
-            shadow-intensity="1.2"
-            exposure="1.15"
+            shadow-intensity="0.65"
+            exposure="0.98"
             tone-mapping="aces"
             environment-image="neutral"
           ></model-viewer>
         </div>
         <div class="showcase-tabs" id="dishTabs">
-          <button type="button" class="dish-tab active" data-idx="0">Azeitonas</button>
-          <button type="button" class="dish-tab" data-idx="1">Tetralogia</button>
-          <button type="button" class="dish-tab" data-idx="2">Naxos</button>
+          <button type="button" class="dish-tab active" data-idx="0">Magret de Pato</button>
+          <button type="button" class="dish-tab" data-idx="1">Carreteiro</button>
+          <button type="button" class="dish-tab" data-idx="2">Spaghetti</button>
         </div>
         <div class="showcase-footer">
           <div class="showcase-dish-meta">
-            <strong id="heroDishName">Azeitonas Kalamata</strong>
-            <span id="heroDishSize">20,6 × 11,3 × 5,6 cm • Prato real em AR</span>
+            <strong id="heroDishName">Magret de Pato à Laranja</strong>
+            <span id="heroDishSize">16,4 × 25,8 × 5,6 cm • Escala real em AR</span>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="heroArBtn">📷 Ver na mesa</button>
         </div>
@@ -768,6 +769,24 @@
           <h3>QR Code pronto na mesa</h3>
           <p>Você coloca o QR Code nas mesas. O cliente escaneia, lê o cardápio e projeta os pratos em Realidade Aumentada direto no iPhone ou Android.</p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cardápio Exemplo -->
+  <section class="block" id="cardapio-exemplo">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Cardápio exemplo ao vivo</span>
+        <h2>Teste agora como seu cliente navega na mesa.</h2>
+        <p>Explore o cardápio do nosso <strong>Restaurante Fictício</strong> com pratos interativos em 3D e Realidade Aumentada funcionando direto no navegador.</p>
+      </div>
+      <div class="demo-banner">
+        <div>
+          <h3>Restaurante Fictício — MenuView</h3>
+          <p>Veja os pratos em 3D, gire em 360° ou toque para abrir a câmera do celular e projetar cada prato em tamanho real na sua mesa.</p>
+        </div>
+        <a href="/demo/" class="btn btn-primary">🍽️ Abrir Cardápio Exemplo</a>
       </div>
     </div>
   </section>
@@ -856,6 +875,7 @@
       <div class="footer-links">
         <a href="#beneficios">Benefícios</a>
         <a href="#como-funciona">Como funciona</a>
+        <a href="/demo/">Cardápio exemplo</a>
         <a href="#planos">Planos</a>
         <a href="#faq">Dúvidas</a>
       </div>
@@ -867,22 +887,22 @@
   <script>
     const SHOWCASE_DISHES = [
       {
-        name: 'Azeitonas Kalamata',
-        size: '20,6 × 11,3 × 5,6 cm • Escala real em AR',
-        glb: '/alas/models/azeitonas-kalamata.glb',
-        usdz: '/alas/models/azeitonas-kalamata.usdz'
+        name: 'Magret de Pato à Laranja',
+        size: '16,4 × 25,8 × 5,6 cm • Escala real em AR',
+        glb: '/demo/models/magret-de-pato.glb',
+        usdz: '/demo/models/magret-de-pato.usdz'
       },
       {
-        name: 'Tetralogia de Pastas',
-        size: '32,8 × 25,2 × 6,5 cm • Escala real em AR',
-        glb: '/alas/models/tetralogia-de-pastas.glb',
-        usdz: '/alas/models/tetralogia-de-pastas.usdz'
+        name: 'Arroz de Carreteiro com Pinhão',
+        size: '25,8 × 25,8 × 5,5 cm • Escala real em AR',
+        glb: '/demo/models/arroz-de-carreteiro.glb',
+        usdz: '/demo/models/arroz-de-carreteiro.usdz'
       },
       {
-        name: 'Naxos — Mar e Terra',
-        size: '25,6 × 25,6 × 4,7 cm • Escala real em AR',
-        glb: '/alas/models/naxos-mar-e-terra.glb',
-        usdz: '/alas/models/naxos-mar-e-terra.usdz'
+        name: 'Spaghetti com Frutos do Mar',
+        size: '26,8 × 26,8 × 4,2 cm • Escala real em AR',
+        glb: '/demo/models/spaghetti-frutos-do-mar.glb',
+        usdz: '/demo/models/spaghetti-frutos-do-mar.usdz'
       }
     ];
 
